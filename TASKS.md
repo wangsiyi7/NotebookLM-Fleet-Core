@@ -35,7 +35,7 @@
 - [x] 检查源码、构建物和 Git 变更，排除真实账号、令牌、会话、私人文档、绝对路径与运行数据库。
 - [x] 核心和桌面仓库提供简体中文 README、Agent 一句话安装、来源、架构、快速登录、部署与回退说明。验证从干净副本启动。
 - [x] Windows x64 安装包、便携包及校验清单实测。保留旧版本和独立用户数据。
-- [ ] 核实仓库、标签、发布页及下载校验。发布后以 [main 的验收记录](https://github.com/wangsiyi7/NotebookLM-Fleet-Core/blob/main/TASKS.md) 为准。
+- [x] 核实仓库、标签、发布页及下载校验。发布后以 [main 的验收记录](https://github.com/wangsiyi7/NotebookLM-Fleet-Core/blob/main/TASKS.md) 为准。
 
 ## 最终验收条件
 
@@ -61,8 +61,26 @@
 | P0 | 核心 60，桌面 113，Node 51，全部通过 | 两份真实文档，CLI 和 MCP 逐条比对 5 条原文，按键重放一致。两个本机服务的健康与首页检查均通过 | 通过 |
 | P1 | 核心 61，桌面 169，Node 51，全部通过 | 真实桌面目录与 MCP 计数一致，同一共享本的双重选择被拒绝。目录操作未向云端提问 | 软件通过，私密本问答待登录 |
 | P2 | 核心 104，桌面 186，Node 54，全部通过 | Windows WebView2、真实浏览器宽窄屏、深浅主题、Windows/SH 启动、WSGI 重启、来源列表和重复进程拦截。未启动 Docker 容器 | 通过，容器留待有引擎的环境 |
-| P3 | 核心 104，桌面 186，Node 54，全部通过 | Windows x64 两包独立启动、1,556 个同源文件、主程序校验、备份和 WebView2 已验证 | 发行件验证通过，线上下载核对见 main 最新记录 |
+| P3 | 核心 104，桌面 186，Node 54，全部通过 | Windows x64 两包独立启动、1,556 个同源文件、主程序校验、备份和 WebView2 已验证 | 已发布，两个仓库的附件均完成公开回下载验证 |
 
 ### 线上问答复验
 
 仅在已有私密验收本执行一次简短提问，使用已持有该本访问权限的桌面 CH2 账号。若该账号尚未登录，保持待验。不得更换笔记本、临时授权第三者或生成 Studio 产物。
+
+## 发布核验 · 2026 年 12 月 15 日
+
+- [Core v0.1.0](https://github.com/wangsiyi7/NotebookLM-Fleet-Core/releases/tag/v0.1.0) 的源码 ZIP、Python wheel 及校验清单已从公开页面回下载。解压后的 Windows 和 POSIX 启动器先后读取同一工作区，核对重启后原文和引用。通用 wheel 可在独立目录离线安装。
+- [Desktop v1.1.0](https://github.com/wangsiyi7/NotebookLM-Fleet-Desktop/releases/tag/v1.1.0) 的安装 EXE、便携 ZIP 与校验清单逐一回下载并核对。Agent 说明和安装脚本也与 Git 标签内的内容一致。
+- [桌面锁文件](https://github.com/wangsiyi7/NotebookLM-Fleet-Desktop/blob/v1.1.0/fleet-core.lock.json) 记录核心源码提交 `eeb22f5`。该提交与 Core v0.1.0 的 `fleet_core/` 目录 Git 树一致，之后的发布提交仅改文档及验收材料。
+- [桌面验收说明](https://github.com/wangsiyi7/NotebookLM-Fleet-Desktop/blob/v1.1.0/docs/VERIFICATION.md) 和 [一键部署说明](docs/DEPLOYMENT.md) 可供独立复验。远端 CI 作业未启动，不能列为已通过。已在 Windows 另行克隆两个公开发布标签，确认核心锁文件后再次运行全量测试。核心 104 项、桌面 186 项、Node 54 项均通过。公开的 Agent 安装脚本也已在线下载、校验和安装 v1.1.0 便携包。
+
+## 持续跟进
+
+| 项目 | 当前证据 | 关闭条件 |
+| --- | --- | --- |
+| 原生在线问答 | 已从专用验收本通过 CH1 读取来源。对应账号缺少桌面 CH2 会话，预览正确拦截 | 本人完成对应账号登录后，按批准范围发起一次问答，核对真实回答、来源标识与历史回执。不得自动重发 |
+| 容器部署 | 已验证 Compose 配置、WSGI 入口、健康检查和持久化，当前 Windows 主机没有容器引擎 | 在有 Docker 的环境运行 `docker compose up -d --build --wait`，核实回环健康、重启后同卷读取与干净停止 |
+| 托管 CI | 本地测试通过，远端作业未启动 | 在可用的托管或自托管运行器执行同一回归 |
+| 实体终端 | 交付协议 v1 和软件按键回执。实体设备属于后续项目 | 设备配对可撤销，重复按键只取原回执，断网后可恢复，设备不持有 Google 登录资料 |
+
+后续每次更改执行器、登录方式或上游 SDK 时，先重新核对能力清单与身份边界，再更新这份记录。保留原有版本的结果，新增范围、日期、测试命令和待验事项。
