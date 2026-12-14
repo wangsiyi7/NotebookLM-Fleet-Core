@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notebooklm-fleet-core"
+version = "0.1.0"
+description = "Federated notebook workspaces, versioned prompts, evidence and replay-safe executions for Fleet"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+agent = ["mcp>=2.3,<3"]
+test = ["pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/wangsiyi7/NotebookLM-Fleet-Core"
+
+[project.scripts]
+fleet-core = "fleet_core.__main__:main"
+
+[tool.setuptools]
+packages = ["fleet_core"]
+
+[tool.setuptools.package-data]
+fleet_core = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
