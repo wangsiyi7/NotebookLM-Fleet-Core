@@ -100,6 +100,7 @@ class Workspace:
         question = self.preview(topic, name, version)
         resolved = await self._resolve(targets)
         conversation = None
+        locked_ids = None
         if follow is not None:
             previous = await self.receipt(request_key(follow))
             rows = previous.get("items", [])
@@ -111,10 +112,13 @@ class Workspace:
                     or not old.get("conversation_id") or s.public()["source_ids"] != old.get("source_ids")):
                 raise Problem("follow", "续聊必须保持原账号、笔记本和来源范围", 409)
             conversation = old["conversation_id"]
+            locked_ids = old.get("used_sources")
+            if not locked_ids:
+                raise Problem("follow", "上一轮来源记录不完整，无法安全续聊", 409)
         items = []
         for s, e in resolved:
             reason = e.blocked or ("当前无权访问" if not e.readable else "")
-            items.append({**s.public(), "title": e.title, "account": e.account, "label": e.label,
+            items.append({**s.public(), "locked_ids": locked_ids, "title": e.title, "account": e.account, "label": e.label,
                           "kind": e.kind, "book": e.book, "row_id": e.row_id,
                           "state": "blocked" if reason else "queued", "reason": reason})
         cloud = sum(e["kind"] == "notebook" and e["state"] == "queued" for e in items)
@@ -210,7 +214,8 @@ class Workspace:
                             else:
                                 item.update(state="no_match", reason="本地原文没有匹配片段")
                         elif self.provider:
-                            selected = tuple(item["source_ids"]) if item["source_ids"] is not None else None
+                            ids = item.get("locked_ids") or item["source_ids"]
+                            selected = tuple(ids) if ids is not None else None
                             result = await self.provider.ask(entry, payload["prompt"]["text"], selected,
                                                              payload["conversation"])
                             self._answer(item, result, selected)
@@ -246,7 +251,8 @@ class Workspace:
             raise Problem("empty_answer", "上游未返回有效回答，请核对原生对话")
         references = []
         used = result.get("used_sources")
-        if not isinstance(used, list) or not used or (selected and set(selected) != set(used)):
+        if (not isinstance(used, list) or not used or not all(isinstance(s, str) and s for s in used)
+                or (selected and set(selected) != set(used))):
             raise Problem("source", "返回的来源范围和请求不一致，已隐藏回答", 409)
         for ref in (result.get("references") or []):
             if ref.get("source_id") not in used:

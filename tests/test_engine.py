@@ -214,3 +214,15 @@ def test_unknown_ops_and_mcp_boundary(tmp_path):
     with pytest.raises(Problem):
         run(functions["fleet_search"](KEY, ["one"], "跨号"))
     assert not w.provider.calls
+
+
+def test_follow_freezes_previously_all_sources(tmp_path):
+    adapter = ContractProvider()
+    w = Workspace(tmp_path, adapter)
+    scope = [target("one")]
+    approval = run(w.plan(scope, "首问"))["approval"]
+    run(w.execute(KEY, scope, "首问", approval=approval))
+    plan = run(w.plan(scope, "续问", follow=KEY))
+    assert plan["items"][0]["locked_ids"] == ["source"]
+    run(w.execute("2"*32, scope, "续问", follow=KEY, approval=plan["approval"]))
+    assert adapter.calls[-1] == ("one", ("source",), "thread")
