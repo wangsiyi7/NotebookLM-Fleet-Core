@@ -291,11 +291,14 @@
         (n?btn("save-set","保存集合","folder","small")+btn("clear","清空","","link"):"");
       this.$("#scope").innerHTML=n?info.map(({s,row},i)=>{
         const data=attr("ix",i), unresolved=!row;
+        const account=this.state.accounts.find(a=>a.key===row?.account);
+        const official=account?.enabled&&account.ch1==="ok";
         return `<div class="target">
           ${icon(row?.kind==="local"?"file":"book")}
           <div class="caption"><strong title="${h(row?.title)}">${h(row?.title||"资料已被移除或身份已变化")}</strong>
             <small class="${row?.blocked||unresolved?"warn":""}">${h(row?(row.label+" · "+(row.blocked||(this.follow?"沿用已核实来源":summarize(row,s.source_ids)))):"请移除此项并重新选择")}</small>
           </div>
+          ${official?btn("ch1-sources","CH1 目录","","small",data):""}
           ${row?.kind==="notebook"&&!this.follow?(row.blocked?btn("accounts","核对授权","","small"):btn("sources","选来源","","small",data)):""}
           ${mini("remove","从本轮移除","close",data)}
         </div>`;
@@ -727,6 +730,18 @@
             await api("collection.remove",this.deleteSet);
             this.dialog.close();if(this.setRef?.name===this.deleteSet.name)this.setRef=null;
             await this.refresh();this.note("集合已删除。");break;
+          case "ch1-sources":{
+            const item=this.selected[ix];
+            const book=this.entries.get(item.entry);
+            this.open("CH1 · 官方来源目录",loading("正在分批读取来源目录"));
+            const modal=this.$(".modalBody");
+            const result=await api("catalog.sources",{entry:item.entry},97000);
+            if(!this.dialog.open||modal!==this.$(".modalBody"))break;
+            modal.innerHTML=`<h3>${h(book.title)}</h3><p>${h(book.label)} · 共 ${result.sources.length} 份来源</p>
+              <p>这里显示官方接口返回的目录。原生问答和来源勾选需要 CH2 会话。</p>
+              <div class="sources">${result.sources.map((s,n)=>`<div class="cap"><strong>${n+1}. ${h(s.title)}</strong><small>${h([s.kind,s.state].filter(Boolean).join(" · "))}</small></div>`).join("")||"<p>未返回来源。</p>"}</div>`;
+            break;
+          }
           case "sources":await this.openSources(ix);break;
           case "source-all":
           case "source-none":this.$$('input[name="source"]').forEach(x=>x.checked=action==="source-all");break;

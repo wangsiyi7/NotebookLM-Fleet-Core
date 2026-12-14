@@ -199,3 +199,14 @@ dialog::backdrop{background:rgb(6 26 31/.35)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.selected,.state,.scope-empty{border:1px solid ButtonText}.toolbar nav button[aria-pressed=true]{border-color:Highlight}.mark{border:1px solid currentColor}}
+
+@container research (max-width:1000px) {
+  .target:has([data-do="ch1-sources"]){flex-wrap:wrap}
+  .target:has([data-do="ch1-sources"]) .caption{flex-basis:calc(100% - 80px)}
+  .target:has([data-do="ch1-sources"]) [data-do="remove"]{order:5;margin-left:auto}
+  .target:has([data-do="ch1-sources"]) [data-do="ch1-sources"]{margin-left:28px}
+}
+@container research (max-width:490px){
+  .target:has([data-do="ch1-sources"]) [data-do="ch1-sources"]{margin-left:0}
+  .target:has([data-do="ch1-sources"]) .caption{flex-basis:100%}
+}
