@@ -26,8 +26,7 @@
   const uid=()=>id().slice(0,12);
   const loading = title=>`<div class="loading" role="status"><span></span>${h(title)}</div>`;
   const pct = x=>typeof x==="number"?x.toFixed(1)+"%":"未测";
-  const availability=entry=>entry.blocked||"待提交时核验";
-  const summarize=(row,ids)=>row?.kind==="local"?"仅本机":ids?`${ids.length} 份来源`:"全部来源";
+  const summarize=(row,ids)=>row?.kind==="local"?"原文匹配":ids?`${ids.length} 份来源`:"全部来源";
   const byName=(p)=>`${p.name} · v${p.version}`;
 
   async function api(op,args={},timeout=45000) {
@@ -62,7 +61,6 @@
       this.tab="work";
       this.version=0;
       this.locked=false;
-      this.showOnly="";
       this.setRef=null;
     }
     connectedCallback(){
@@ -162,6 +160,7 @@
       if(!this.state)this.$("#waiting").innerHTML=`<div class="paper pad"><h2>工作区未连接</h2><p>核对运行中的服务，恢复后即可重新读取。</p>${btn("refresh","重新连接","refresh")}</div>`;
     }
     async refresh(quiet=false){
+      if(this.locked)return;
       if(this.loading)return this.loading;
       if(!quiet)this.$("#sync").textContent="读取中…";
       this.loading=(async()=>{
@@ -211,7 +210,7 @@
     }
     refreshList(){
       const {summary:s,accounts,collections}=this.state;
-      this.$("#totals").textContent=`${s.notebooks+s.documents} 本${s.accounts?" · "+s.accounts+" 个账号":""}`;
+      this.$("#totals").textContent=`${s.notebooks+s.documents} 项${s.accounts?" · "+s.accounts+" 个账号":""}`;
       const filter=this.$("#filter"),now=filter.value;
       filter.hidden=!accounts.length;
       filter.innerHTML=option("","全部资料")+option("local","本机文档")+option("ready","可发起核验")+
@@ -311,6 +310,7 @@
       const button=this.$('[data-do="plan"]');
       button.disabled=!!why||this.locked;
       button.title=why||"预览本次研究";
+      this.$(".toolbar").toggleAttribute("inert",this.locked);
       this.$(".compose").toggleAttribute("inert",this.locked);
       this.$(".library").toggleAttribute("inert",this.locked);
     }
@@ -333,7 +333,7 @@
         box.innerHTML=`<div class="paper pad"><div class="row head"><h2>运行记录</h2><small>最近 40 次</small>
           ${btn("lookup","按编号查询","search","right small")}</div>
           <p class="meta">未收到回执时先查询原任务。查看记录不会再次向云端提问。</p>
-          ${runs.length?runs.map(r=>`<div class="history row">${chip(r.state)}<div class="caption"><strong>${stamp(r.created)}</strong><code>${h(r.id)}</code></div>
+          ${runs.length?runs.map(r=>`<div class="history row">${chip(r.state)}<div class="caption"><strong title="${h(r.preview)}">${h(r.preview||"研究记录")}</strong><small>${stamp(r.created)} · ${h(r.id.slice(0,10))}</small></div>
             ${btn("run","查看","arrow","right small",attr("rid",r.id))}</div>`).join(""):`<div class="empty"><h3>还没有运行记录</h3>${btn("work","开始研究","arrow")}</div>`}</div>`;
       }else{
         const host=caps.host;
@@ -341,7 +341,7 @@
           <div class="facts">
             <div><strong>本地原文</strong><p>中英文关键词检索，单份最多 200 万字符。汇编按资料分组，不自动推断结论。</p></div>
             <div><strong>Agent 工具</strong><p>本机标准输入输出连接。支持查找文档、预览模板和检索原文。不会自动授权或发送问答。</p></div>
-            <div><strong>终端协议 v${h(caps.protocol)}</strong><p>预设 library.summary 仅返回四项计数。未连接硬件。</p></div>
+            <div><strong>终端协议 v${h(caps.protocol)}</strong><p>预设 library.summary 仅返回四项计数。未连接硬件。</p>${caps.desktop?btn("key","验证软件按键","tick","small")+'<p id="keyResult" role="status"></p>':""}</div>
           </div>
           ${caps.desktop?`<div class="row head"><h2>账号通道</h2>${btn("accounts","账号与同步","arrow","right small")}</div>
           <p class="meta">CH1 为官方授权，CH2 为桌面会话。用量取自桌面最近快照，原服务历史读数请在额度雷达查看。</p>
@@ -367,6 +367,7 @@
       this.$("[autofocus]")?.focus();
     }
     openImport(){
+      this.rawDoc=null;
       this.open("导入本地资料",`<p>正文只保存在此工作区，支持 UTF-8 文本或 Markdown，单份最多 200 万字符。</p>
         <input type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" id="docFile" aria-label="选择文本文件">
         <label>标题<input id="docTitle" placeholder="给资料起一个能搜到的名字" maxlength="180" autofocus></label>
@@ -518,7 +519,7 @@
     }
     remember(r){
       const {id,state,created,updated}=r;
-      this.state.runs=[{id,state,created,updated},...this.state.runs.filter(i=>i.id!==id)].slice(0,40);
+      this.state.runs=[{id,state,created,updated,preview:r.topic?.slice(0,96)},...this.state.runs.filter(i=>i.id!==id)].slice(0,40);
     }
     async showRun(key,focus=true){
       if(this.locked&&this.viewed!==key)return;
@@ -668,7 +669,7 @@
     async handle(action,b){
       if(!this.state&&!["refresh","close"].includes(action))return;
       const d=b.dataset, ix=Number(d.ix);
-      if(this.locked&& !["run","close"].includes(action))return;
+      if(this.locked&& !["run","close"].includes(action)){this.note("本轮尚在运行，请等回执返回。");return;}
       if(action!=="close"&&action!=="refresh")this.note("");
       if(b.dataset.sending)return;
       b.dataset.sending="1";
@@ -736,6 +737,16 @@
             if(ids&&!ids.length)throw Error("至少选择一份来源，空选不会自动改为全部。");
             const updated=this.selected.map((s,i)=>i===index?{entry:selection.entry,source_ids:ids}:s);
             this.dialog.close();this.editScope(updated);break;
+          }
+          case "key":{
+            const event={v:1,event_id:id(),preset:"library.summary"};
+            const first=await api("terminal.event",event);
+            const second=await api("terminal.event",event);
+            if(first.status!=="done"||!second.replayed||JSON.stringify(first.result)!==JSON.stringify(second.result))
+              throw Error("未核实按键回执，请稍后再试");
+            const x=first.result;
+            if(this.$("#keyResult"))this.$("#keyResult").textContent=`重放校验通过 · ${x.accounts} 个账号，${x.notebooks} 本笔记，${x.documents} 份原文，${x.collections} 个集合`;
+            break;
           }
           case "accounts":this.move("panelLedger");break;
           case "queue":this.move("panelTasks");break;

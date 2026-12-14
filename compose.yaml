@@ -1,0 +1,27 @@
+services:
+  fleet-core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - target: 8788
+        published: "${FLEET_PORT:-8788}"
+        host_ip: "127.0.0.1"
+        protocol: tcp
+    volumes:
+      - workspace:/var/lib/fleet-core
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777
+    user: "10001:10001"
+    init: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 512m
+    stop_grace_period: 30s
+
+volumes:
+  workspace:

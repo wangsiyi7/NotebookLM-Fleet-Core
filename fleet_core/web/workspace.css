@@ -49,7 +49,7 @@ select{cursor:pointer}
 #work{display:grid;grid-template-columns:minmax(300px,35%) minmax(0,1fr);gap:20px;align-items:start}
 .paper{background:var(--card);border:1px solid var(--line);border-radius:15px;min-width:0;box-shadow:0 1px 3px #172d2305}
 .pad,.compose{padding:var(--pad)}
-.library{display:flex;flex-direction:column;min-height:min(516px,65dvh);position:sticky;top:16px;max-height:max(456px,calc(100dvh - 154px));overflow:hidden}
+.library{display:flex;flex-direction:column;min-height:min(460px,65dvh);position:sticky;top:var(--bar-height,16px);max-height:max(456px,calc(100dvh - 154px));overflow:hidden}
 .library .head{padding:17px 18px 0;margin-bottom:13px;gap:8px}
 .library .head small{font-size:12px}
 .tools{display:flex;gap:8px;padding:0 16px 13px;min-width:0}
@@ -129,7 +129,7 @@ details p{font-size:13px;margin-top:8px}
 .item{display:flex;flex-direction:column;gap:13px}
 .item .plain{font-size:13px;flex:1;max-height:200px;overflow:auto}
 .facts{margin-bottom:25px}
-.facts p{font-size:13px;color:var(--muted);margin-top:6px}
+.facts button{margin-top:10px}.facts p{font-size:13px;color:var(--muted);margin-top:6px}
 .history,.cap{border-top:1px solid var(--line);padding:14px 0;gap:16px}
 .history:first-child,.cap:first-child{border-top:0}
 .history .caption{min-width:min(100%,190px)}

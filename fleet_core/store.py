@@ -220,6 +220,7 @@ class Store:
 
     def recent(self) -> list[dict]:
         with self.connection() as db:
-            rows = db.execute("SELECT id,state,created,updated FROM runs ORDER BY updated DESC,rowid DESC LIMIT 40")
+            rows = db.execute("SELECT id,state,created,updated,substr(json_extract(payload,'$.topic'),1,96) AS preview "
+                              "FROM runs ORDER BY updated DESC,rowid DESC LIMIT 40")
             return [dict(dict(r), state="uncertain" if r["state"] == "running" and time.time()-r["updated"] > 1800
                          else r["state"]) for r in rows]

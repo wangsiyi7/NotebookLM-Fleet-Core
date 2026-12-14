@@ -1,0 +1,25 @@
+# 默认排除所有内容，避免把台账、测试数据、环境或 Git 历史交给构建器。
+**
+!Dockerfile
+!LICENSE
+!deploy/
+deploy/**
+!deploy/requirements.txt
+!deploy/wsgi.py
+!fleet_core/
+fleet_core/**
+!fleet_core/__init__.py
+!fleet_core/contracts.py
+!fleet_core/device.py
+!fleet_core/engine.py
+!fleet_core/prompts.py
+!fleet_core/retrieval.py
+!fleet_core/store.py
+!fleet_core/webhost.py
+!fleet_core/web/
+fleet_core/web/**
+!fleet_core/web/index.html
+!fleet_core/web/model.js
+!fleet_core/web/workspace.js
+!fleet_core/web/workspace.css
+!fleet_core/web/shell.css
