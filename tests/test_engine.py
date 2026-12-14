@@ -226,3 +226,30 @@ def test_follow_freezes_previously_all_sources(tmp_path):
     assert plan["items"][0]["locked_ids"] == ["source"]
     run(w.execute("2"*32, scope, "续问", follow=KEY, approval=plan["approval"]))
     assert adapter.calls[-1] == ("one", ("source",), "thread")
+
+
+def test_document_removal_preview_and_collections(tmp_path):
+    w = Workspace(tmp_path)
+    a = w.store.add_document("甲", "本地文件第一份")["entry"]
+    b = w.store.add_document("乙", "本地文件第二份")["entry"]
+    run(w.save_collection("混合", [target(a), target(b)]))
+    one = run(w.command("document.impact", {"entry": a}))
+    run(w.save_collection("单条", [target(a)]))
+    run(w.execute(KEY, [target(a), target(b)], "本地文件"))
+    with pytest.raises(Problem):
+        run(w.command("document.remove", {"entry": a, "fingerprint": one["fingerprint"]}))
+    two = w.store.impact(a)
+    assert two["runs"] == 1 and two["empty"] == ["单条"]
+    run(w.command("document.remove", {"entry": a, "fingerprint": two["fingerprint"]}))
+    sets = w.store.collections()
+    assert len(sets) == 1 and sets[0]["revision"] == 2 and sets[0]["targets"] == [target(b)]
+
+
+def test_not_logged_in_does_not_revoke_other_answers(tmp_path):
+    p = ContractProvider()
+    p.books[2] = replace(p.books[2], blocked="登录", readable=False)
+    w = Workspace(tmp_path, p)
+    scope = [target("one"), target("two")]
+    result = run(w.execute(KEY, scope, "出示证据", approval=run(w.plan(scope, "出示证据"))["approval"]))
+    assert result["state"] == "partial" and not result.get("restricted")
+    assert result["items"][1]["state"] == "blocked" and result["items"][1]["reason"] == "登录"

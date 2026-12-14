@@ -10,7 +10,7 @@ from typing import Any
 from . import PROTOCOL, __version__
 from .contracts import Entry, Problem, Provider, Selection, canonical, digest, request_key, selections, string
 from .device import DeviceBridge
-from .prompts import render
+from .prompts import render, validate_template
 from .retrieval import search
 from .store import Store
 
@@ -88,12 +88,19 @@ class Workspace:
             resolved.append((selection, e))
         return resolved
 
+    def remove_document(self, entry: str, fingerprint: str) -> dict:
+        return self.store.remove_document(entry, string(fingerprint, "确认摘要", 64))
+
     async def save_collection(self, name: str, targets: list[dict], base: int = 0) -> dict:
         resolved = await self._resolve(targets)
         return self.store.save_collection(name, [s.public() for s, _ in resolved], base)
 
     def preview(self, topic: str, name: str = "直接提问", version: int = 1) -> dict:
         return render(self.store.prompt(name, version), topic)
+
+    def preview_draft(self, template: str, topic: str) -> dict:
+        body = validate_template(template)
+        return render({"name": "草稿", "version": 0, "template": body, "template_hash": digest(body)}, topic)
 
     async def plan(self, targets: list[dict], topic: str, name: str = "直接提问", version: int = 1,
                    follow: str | None = None) -> dict:
@@ -132,7 +139,10 @@ class Workspace:
         catalog, _ = await self._catalog()
         for item in row.get("items", []):
             current = catalog.get(item["entry"])
+            if current and item["state"] == "blocked" and not item.get("answer"):
+                continue
             if not current or not current.readable:
+                row["conversation"] = None
                 key = item["entry"]
                 item.clear()
                 item.update(entry=key, title="已受限资料", state="restricted", reason="身份已变化或访问已撤销")
@@ -280,8 +290,9 @@ class Workspace:
 
 OPERATIONS = {
     "library.summary": "summary", "workspace.state": "state", "capabilities.list": "capabilities",
-    "document.add": "store.add_document", "document.get": "store.document", "document.remove": "store.remove_document",
+    "document.add": "store.add_document", "document.get": "store.document", "document.remove": "remove_document",
+    "document.impact": "store.impact",
     "collection.save": "save_collection", "collection.remove": "store.remove_collection",
-    "prompt.save": "store.save_prompt", "prompt.render": "preview", "source.list": "sources",
+    "prompt.save": "store.save_prompt", "prompt.draft": "preview_draft", "prompt.render": "preview", "source.list": "sources",
     "research.plan": "plan", "research.run": "execute", "run.get": "receipt", "run.brief": "brief",
 }

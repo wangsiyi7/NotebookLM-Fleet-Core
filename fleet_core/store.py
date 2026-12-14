@@ -93,16 +93,47 @@ class Store:
                 raise Problem("no_document", "本地资料不存在或已移除", 404)
             return dict(row)
 
-    def remove_document(self, entry: str) -> dict:
+    @staticmethod
+    def _related(db, entry: str) -> tuple[list[tuple[str, list]], list[str]]:
+        sets = []
+        for row in db.execute("SELECT name,targets FROM collections WHERE instr(targets,?)>0", (entry,)):
+            old = json.loads(row["targets"])
+            keep = [s for s in old if s["entry"] != entry]
+            if len(keep) != len(old):
+                sets.append((row["name"], keep))
+        runs = []
+        for row in db.execute("SELECT id,payload FROM runs WHERE instr(payload,?)>0", (entry,)):
+            data = json.loads(row["payload"])
+            if any(item["entry"] == entry for item in data.get("items", [])):
+                runs.append(row["id"])
+        return sets, runs
+
+    def impact(self, entry: str) -> dict:
+        entry = string(entry, "资料标识", 100)
+        with self.connection() as db:
+            if not db.execute("SELECT 1 FROM documents WHERE id=?", (entry,)).fetchone():
+                raise Problem("no_document", "本地资料不存在", 404)
+            sets, runs = self._related(db, entry)
+            return {"sets": [name for name, _ in sets], "empty": [name for name, keep in sets if not keep],
+                    "runs": len(runs), "fingerprint": digest(canonical([entry, sets, runs]))}
+
+    def remove_document(self, entry: str, fingerprint: str | None = None) -> dict:
+        entry = string(entry, "资料标识", 100)
         with self.connection(write=True) as db:
             if not db.execute("DELETE FROM documents WHERE id=?", (entry,)).rowcount:
                 raise Problem("no_document", "本地资料不存在", 404)
-            # 清除可能包含原文的对应结果，保留任务编号及幂等摘要。
-            for row in db.execute("SELECT id,payload FROM runs WHERE instr(payload,?)>0", (entry,)).fetchall():
-                data = json.loads(row["payload"])
-                if any(item["entry"] == entry for item in data.get("items", [])):
-                    db.execute("UPDATE runs SET state='removed',payload='{}' WHERE id=?", (row["id"],))
-            return {"removed": entry}
+            sets, runs = self._related(db, entry)
+            if fingerprint is not None and fingerprint != digest(canonical([entry, sets, runs])):
+                raise Problem("changed", "关联对象发生变化，请重新核对删除范围", 409)
+            for name, keep in sets:
+                if keep:
+                    db.execute("UPDATE collections SET revision=revision+1,targets=?,updated=? WHERE name=?",
+                               (canonical(keep), int(time.time()), name))
+                else:
+                    db.execute("DELETE FROM collections WHERE name=?", (name,))
+            # 删除包含原文的混合结果，保留任务编号及幂等摘要。
+            db.executemany("UPDATE runs SET state='removed',payload='{}' WHERE id=?", [(k,) for k in runs])
+            return {"removed": entry, "collections": len(sets), "runs": len(runs)}
 
     def prompts(self) -> list[dict]:
         with self.connection() as db:

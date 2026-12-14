@@ -32,6 +32,9 @@ def parser() -> argparse.ArgumentParser:
         commands.add_parser(name).add_argument("request_id")
     commands.add_parser("command", help="从标准输入读取单个 JSON 操作")
     commands.add_parser("mcp", help="通过标准输入输出提供受限的本地 MCP 工具")
+    web = commands.add_parser("serve", help="启动仅限本机的独立网页工作区")
+    web.add_argument("--port", type=int, default=8788)
+    web.add_argument("--open", action="store_true", help="启动就绪后打开本机浏览器")
     return root
 
 
@@ -63,6 +66,17 @@ def main() -> int:
             stream.reconfigure(encoding="utf-8")
     try:
         workspace = Workspace(args.data_dir)
+        if args.action == "serve":
+            from .webhost import serve
+            if not 0 <= args.port <= 65535:
+                raise Problem("port", "无效的本机端口")
+            try:
+                serve(workspace, port=args.port, open_browser=args.open)
+            except KeyboardInterrupt:
+                pass
+            except OSError as exc:
+                raise Problem("listen", "无法启动本机服务，请检查端口或用 --port 0 自动分配") from exc
+            return 0
         if args.action == "mcp":
             from .agent import serve
             serve(workspace)
